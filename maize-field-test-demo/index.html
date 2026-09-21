@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maize Field-Test Allocator · Millet Minds</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1726;--panel:#132438;--line:#2a4053;--text:#eef5f6;--muted:#acbecb;--green:#94dfb3;--green2:#5eaa80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,main,footer{max-width:1400px;margin:auto;padding:24px 40px}header{display:flex;justify-content:space-between;align-items:center;gap:24px;border-bottom:1px solid var(--line)}
+.eyebrow{color:var(--green);font-size:13px;letter-spacing:.1em;margin:0}.badge{font-size:12px;font-weight:700;color:var(--green);border:1px solid #5b9779;border-radius:6px;padding:10px 12px}
+h1{font-size:clamp(24px,2.4vw,34px);margin:4px 0}h2{font-size:21px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}.muted{color:var(--muted)}
+.hero{font-size:clamp(25px,2.8vw,40px);max-width:900px;margin:0 0 24px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:22px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.card{padding:18px 20px}.card strong{display:block;font-size:clamp(31px,4vw,50px);letter-spacing:-.03em}.card span{color:var(--muted)}
+.capacity{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:20px;align-items:center;padding:22px}.capacity output{display:block;font-size:48px;font-weight:750;color:var(--green)}
+.capacity strong{display:block;font-size:34px}.capacity span,.capacity label{font-size:12px;letter-spacing:.05em;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--green);height:28px}
+.flow{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0;color:var(--muted)}.flow b{color:var(--text)}
+.grid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(300px,1fr);gap:20px}.panel{padding:20px}.table-wrap{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#192e42;position:sticky;top:0}
+tr.active{background:#173a32}button{font:inherit;color:var(--text);background:#0c1b2b;border:1px solid #557082;border-radius:6px;padding:5px 8px;cursor:pointer}
+button:hover,button:focus{border-color:var(--green)}.profile dl{display:grid;grid-template-columns:1.2fr 1fr;gap:7px 12px;margin:12px 0}.profile dt{color:var(--muted)}.profile dd{margin:0;text-align:right}
+.sites{margin-top:20px}.barrow{display:grid;grid-template-columns:55px 1fr 52px;gap:9px;align-items:center;margin:9px 0}.bar{height:18px;background:#172d3a;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#285d49,#5eaa80);width:var(--w)}
+.validation{margin-top:20px}.valgrid{display:grid;grid-template-columns:70px 1fr 1fr;gap:10px;align-items:center;margin:10px 0}.vbar{padding:8px;border-radius:4px;background:linear-gradient(to right,#285d49 var(--pct),#172d3a var(--pct));white-space:nowrap;font-size:13px}.vbar.c2{background:linear-gradient(to right,#344b66 var(--pct),#172d3a var(--pct))}
+footer{color:var(--muted);text-align:center;font-size:17px;padding-bottom:34px}
+.val-explain{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}.mini{background:#0f2032;border:1px solid var(--line);border-radius:10px;padding:12px}.mini strong{display:block;font-size:22px;color:var(--green)}.mini span{display:block;color:var(--muted);font-size:13px}.val-note{font-size:13px;color:var(--muted);margin-top:12px}.compare{margin-top:20px}.modelgrid{display:grid;grid-template-columns:1.25fr 2fr .8fr;gap:8px;align-items:center}.modelgrid>div{padding:10px;border-bottom:1px solid var(--line);font-size:14px}.modelgrid .head{color:var(--muted);font-size:12px;letter-spacing:.05em;background:#192e42;position:sticky;top:0}.decision{font-weight:700}.selectedTag{color:var(--green)}.testedTag{color:#b9c7d3}
+@media(max-width:900px){.val-explain{grid-template-columns:1fr}.modelgrid{grid-template-columns:1fr}.modelgrid .head{display:none}}
+@media(max-width:900px){header,main,footer{padding:18px}.capacity{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.stats{gap:10px}.card strong{font-size:30px}}
+</style>
+</head>
+<body>
+<header>
+  <div><p class="eyebrow">Millet Minds · LionHogTech / Bayer 2026</p><h1>Maize Field-Test Allocator</h1><p class="muted">15,968 candidate maize lines. Limited field plots. Which lines should we test?</p></div>
+  <span class="badge">FINAL DEMO</span>
+</header>
+<main>
+  <h2 class="hero">Which maize lines should receive our limited field-testing capacity?</h2>
+  <section class="stats">
+    <article class="card"><strong>15,968</strong><span>Candidate Lines</span></article>
+    <article class="card"><strong>2,911</strong><span>SNP Markers</span></article>
+    <article class="card"><strong>87,286</strong><span>Line × Site Predictions</span></article>
+  </section>
+  <section class="panel capacity">
+    <div>
+      <label for="cap">FIELD CAPACITY</label>
+      <output id="pct">25%</output>
+      <input id="cap" type="range" min="5" max="100" step="5" value="25" aria-label="Field capacity">
+      <p class="muted">Capacity is breeder-selected.</p>
+    </div>
+    <div><span>RECOMMENDED</span><strong id="selected">3,992</strong></div>
+    <div><span>C1 SELECTED</span><strong id="c1">1,858</strong></div>
+    <div><span>C2 SELECTED</span><strong id="c2">2,134</strong></div>
+  </section>
+  <p class="muted">C1 and C2 represent Bayer's two heterotic breeding groups. Counts reflect the current field-capacity cutoff.</p>
+  <div class="flow"><b>15,968 candidates</b><span>→</span><b id="flowSel">3,992 recommended for field testing</b><span>→</span><b>Field evaluation</b></div>
+  <section class="grid">
+    <div class="panel">
+      <h2>Recommended Lines</h2>
+      <p class="muted" id="showing"><b>Top 10 shown</b> · 15,968 candidates ranked · <span id="selectedInline">3,992</span> selected at current capacity</p>
+      <p class="muted">Overall Rank is the field-allocation order. Group Rank shows each line's position within C1 or C2.</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rank</th><th>Line</th><th>Group</th><th>Group Rank</th><th>Group Percentile</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      </div>
+    </div>
+    <div>
+      <section class="panel profile">
+        <h2>Selected Line Profile</h2>
+        <h3 id="lineTitle">C1.401.83</h3>
+        <dl>
+          <dt>LINE_UNIQUE_ID</dt><dd id="lineId">C1.401.83</dd>
+          <dt>Overall rank</dt><dd id="overall">1 / 15,968</dd>
+          <dt>Within-group rank</dt><dd id="grank">1 / 7,432</dd>
+          <dt>Within-group percentile</dt><dd id="gpct">100.00%</dd>
+          <dt>Current selection status</dt><dd id="status">Selected at 25% capacity</dd>
+          <dt>Sites with predictions</dt><dd id="sitecount">6 unique sites</dd>
+        </dl>
+      </section>
+      <section class="panel sites">
+        <h2>Predicted yield across sites</h2>
+        <p class="muted">Site codes are Bayer LOC identifiers; each represents a field-trial location.</p>
+        <div id="sitebars"></div>
+        <p class="muted" id="scale">Predicted yield scale: 0.0 to 244.5</p>
+        <p class="muted">Allocation rank determines selection. Site predictions provide additional context after a line is selected.</p>
+      </section>
+    </div>
+  </section>
+  <section class="panel validation">
+    <h2>Forward-Year Validation</h2>
+    <p><b>Tested on future breeding cycles — not random row splits.</b></p>
+    <p class="muted">Top-10 capture asks: of the lines that later turned out to be in the true top 10%, what fraction had the model already placed in its predicted top 10%? Random selection at a 10% cutoff would capture about 10%.</p>
+    <div class="val-explain">
+      <div class="mini"><strong>Capture Rate</strong><span>Percent of future top performers recovered by the model's top 10% list.</span></div>
+      <div class="mini"><strong>× Random</strong><span>How many times better than random 10% selection.</span></div>
+      <div class="mini"><strong>Spearman</strong><span>Ranking correlation: whether better lines tend to be ranked higher.</span></div>
+    </div>
+    <div class="valgrid"><b>2005</b><div class="vbar" style="--pct:76.17%">C1 22.85% · 2.29× random · ρ 0.437</div><div class="vbar c2" style="--pct:62.40%">C2 18.72% · 1.87× random · ρ 0.385</div></div>
+    <div class="valgrid"><b>2006</b><div class="vbar" style="--pct:83.69%">C1 25.11% · 2.51× random · ρ 0.375</div><div class="vbar c2" style="--pct:59.21%">C2 17.76% · 1.78× random · ρ 0.352</div></div>
+    <div class="valgrid"><b>2007</b><div class="vbar" style="--pct:44.37%">C1 13.31% · 1.33× random · ρ 0.154</div><div class="vbar c2" style="--pct:42.35%">C2 12.71% · 1.27× random · ρ 0.245</div></div>
+    <p class="val-note">Example: 2006 C1 at 25.11% means the model recovered about 2.51× as many true top performers as random 10% selection.</p>
+  </section>
+  <section class="panel compare">
+    <h2>Model Comparison: What We Tested</h2>
+    <p class="muted">This panel explains the selection funnel. Final selection was based on forward-year generalization, not model complexity.</p>
+    <div class="modelgrid" role="table" aria-label="Model comparison">
+      <div class="head">Model / approach</div><div class="head">What we learned</div><div class="head">Decision</div>
+      <div>Cluster / population baseline</div><div>Useful simple baseline, but not enough genomic signal for the final ranking.</div><div class="decision testedTag">Baseline only</div>
+      <div>PCA + Ridge</div><div>Dimensionality reduction was tested, but it did not improve the final forward-year strategy.</div><div class="decision testedTag">Not selected</div>
+      <div>Polynomial / epistatic Ridge</div><div>Added interaction complexity, but did not consistently improve future-year generalization.</div><div class="decision testedTag">Not promoted</div>
+      <div>G×E reaction norm</div><div>Tested genotype-by-environment structure, but it was not stable enough to promote here.</div><div class="decision testedTag">Not promoted</div>
+      <div>XGBoost / neural-network challengers</div><div>Nonlinear challengers were competitive in some folds, but not consistently better across future years.</div><div class="decision testedTag">Challenger only</div>
+      <div><b>Final C1 Ridge ensemble</b></div><div>85% full-history Ridge + 15% recent-cycle Ridge performed most consistently for C1.</div><div class="decision selectedTag">Selected</div>
+      <div><b>Final C2 Ridge</b></div><div>Full-history Ridge remained the most consistent forward-year strategy for C2.</div><div class="decision selectedTag">Selected</div>
+    </div>
+  </section>
+</main>
+<footer>Ranks 15,968 candidate lines so limited field-testing capacity can be focused on the strongest priorities.</footer>
+<script>
+const topLines=[
+{rank:1,line:"C1.401.83",group:"C1",grank:1,gpct:100.00,gn:7432},
+{rank:2,line:"C2.424.46",group:"C2",grank:1,gpct:100.00,gn:8536},
+{rank:3,line:"C2.382.14",group:"C2",grank:2,gpct:99.99,gn:8536},
+{rank:4,line:"C1.401.21",group:"C1",grank:2,gpct:99.99,gn:7432},
+{rank:5,line:"C2.382.62",group:"C2",grank:3,gpct:99.98,gn:8536},
+{rank:6,line:"C1.401.7",group:"C1",grank:3,gpct:99.97,gn:7432},
+{rank:7,line:"C2.382.70",group:"C2",grank:4,gpct:99.96,gn:8536},
+{rank:8,line:"C1.401.87",group:"C1",grank:4,gpct:99.96,gn:7432},
+{rank:9,line:"C2.382.52",group:"C2",grank:5,gpct:99.95,gn:8536},
+{rank:10,line:"C1.401.20",group:"C1",grank:5,gpct:99.95,gn:7432}
+];
+const siteMap={
+"C1.401.83":[["IASG",219.7],["IASU",222.0],["ILBR",218.4],["ILCI",217.1],["NECL",219.9],["OHGN",244.5]],
+"C2.382.70":[["IASG",205.4],["IASU",210.8],["ILBR",201.3],["ILCI",207.6],["NECL",209.7],["OHGN",228.4],["MOC1",214.1]]
+};
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("en-US");
+function renderRows(){
+  $("rows").innerHTML="";
+  topLines.forEach((x,i)=>{
+    const tr=document.createElement("tr");
+    if(i===0) tr.className="active";
+    tr.innerHTML=`<td>${x.rank}</td><td><button data-i="${i}">${x.line}</button></td><td>${x.group}</td><td>${x.grank}</td><td>${x.gpct.toFixed(2)}%</td>`;
+    $("rows").appendChild(tr);
+  });
+  document.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>selectLine(topLines[+b.dataset.i],b.closest("tr")));
+}
+function selectLine(x,tr){
+  document.querySelectorAll("#rows tr").forEach(r=>r.classList.remove("active")); tr.classList.add("active");
+  $("lineTitle").textContent=x.line;$("lineId").textContent=x.line;$("overall").textContent=`${x.rank} / 15,968`;
+  $("grank").textContent=`${x.grank} / ${fmt(x.gn)}`;$("gpct").textContent=x.gpct.toFixed(2)+"%";
+  $("status").textContent=`${x.rank<=Math.round(15968*(+$("cap").value)/100)?"Selected":"Deferred"} at ${$("cap").value}% capacity`;
+  const sites=siteMap[x.line]||siteMap["C1.401.83"];$("sitecount").textContent=`${sites.length} unique sites`;renderSites(sites);
+}
+function renderSites(sites){
+  const max=Math.max(...sites.map(x=>x[1]));$("sitebars").innerHTML="";
+  sites.forEach(([s,v])=>{$("sitebars").insertAdjacentHTML("beforeend",`<div class="barrow"><b>${s}</b><div class="bar"><i style="--w:${(v/max*100).toFixed(1)}%"></i></div><span>${v.toFixed(1)}</span></div>`);});
+  $("scale").textContent=`Predicted yield scale: 0.0 to ${max.toFixed(1)}`;
+}
+function capacity(){
+  const p=+$("cap").value, n=Math.round(15968*p/100);
+  $("pct").value=p+"%";$("selected").textContent=fmt(n);$("selectedInline").textContent=fmt(n);$("flowSel").textContent=`${fmt(n)} recommended for field testing`;
+  if(p===25){$("c1").textContent="1,858";$("c2").textContent="2,134"} else {const c1=Math.round(n*7432/15968);$("c1").textContent=fmt(c1);$("c2").textContent=fmt(n-c1)}
+  const active=[...document.querySelectorAll("#rows tr")].findIndex(r=>r.classList.contains("active")); selectLine(topLines[Math.max(0,active)],document.querySelectorAll("#rows tr")[Math.max(0,active)]);
+}
+renderRows();renderSites(siteMap["C1.401.83"]);$("cap").addEventListener("input",capacity);
+</script>
+</body>
+</html>
